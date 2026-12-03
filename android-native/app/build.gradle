@@ -1,0 +1,51 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.blacklistedbinary.bunnysnipes"
+    compileSdk 37
+    buildFeatures {
+        buildConfig true
+    }
+
+    def onlineRoomUrl = (project.findProperty("bunnysnipesOnlineWsUrl") ?: "wss://rooms.blacklisted.studio").toString()
+            .replace("\\", "\\\\").replace("\"", "\\\"")
+    def localProperties = new Properties()
+    def localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.withInputStream { localProperties.load(it) }
+    }
+    def supabaseUrl = (project.findProperty("bunnysnipesSupabaseUrl")
+            ?: localProperties.getProperty("bunnysnipesSupabaseUrl", "")).toString()
+            .replace("\\", "\\\\").replace("\"", "\\\"")
+    def supabaseAnonKey = (project.findProperty("bunnysnipesSupabaseAnonKey")
+            ?: localProperties.getProperty("bunnysnipesSupabaseAnonKey", "")).toString()
+            .replace("\\", "\\\\").replace("\"", "\\\"")
+    if (supabaseAnonKey.startsWith("sb_secret_")) {
+        throw new GradleException("Use a public Supabase anon or publishable key, never an sb_secret_ key in an Android build.")
+    }
+
+    defaultConfig {
+        applicationId "com.blacklistedbinary.bunnysnipes"
+        minSdk 26
+        targetSdk 37
+        versionCode 1
+        versionName "1.0"
+        buildConfigField "String", "ONLINE_ROOM_URL", "\"${onlineRoomUrl}\""
+        buildConfigField "String", "SUPABASE_URL", "\"${supabaseUrl}\""
+        buildConfigField "String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\""
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.activity:activity:1.10.1"
+    implementation "androidx.core:core:1.15.0"
+    implementation "com.google.android.gms:play-services-nearby:19.3.0"
+    implementation "com.squareup.okhttp3:okhttp:4.12.0"
+}

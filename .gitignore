@@ -1,0 +1,25 @@
+# Local configuration and secrets
+**/local.properties
+.env
+.env.*
+*.jks
+*.keystore
+
+# Generated Android and JavaScript artifacts
+**/.gradle/
+**/build/
+**/node_modules/
+android-native/online/.wrangler/
+*.apk
+*.aab
+
+# Local handoff and deployment material
+*.zip
+MUSE_DEPLOYMENT.md
+MUSE_MASTER_PROMPT.md
+BUNNYSNIPES_APK_CHECKSUM.txt
+assets/bunny-bills-chorus.wav
+android-native/app/src/main/res/raw/bunny_bills_chorus.wav
+
+# Local design-tool state
+.impeccable/
