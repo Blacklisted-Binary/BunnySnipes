@@ -243,7 +243,7 @@ final class GameEngine {
         int basisY = last == null ? directionY : last.y;
         if (basisX + x == 0 && basisY + y == 0) return;
         if (basisX == x && basisY == y) return;
-        if (turns.size() < 2) turns.addLast(new Point(x, y));
+        if (turns.size() < 3) turns.addLast(new Point(x, y));
     }
 
     void update(long deltaMs) {

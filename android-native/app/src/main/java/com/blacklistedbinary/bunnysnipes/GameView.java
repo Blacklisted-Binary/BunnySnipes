@@ -194,10 +194,13 @@ final class GameView extends View implements Choreographer.FrameCallback {
             sparks.clear();
             return;
         }
-        if (now - lastSmoke > 170 && first.snake().size() >= 3 && smoke.size() < 36) {
+        if (now - lastSmoke > 110 && first.snake().size() >= 3 && smoke.size() < 64) {
             PointTail tail = tail(first, 0);
-            smoke.add(new Smoke(tail.x, tail.y, (float) (Math.random() - .5) * 9f * density,
-                    -11f * density, 7f * density));
+            float cell = cellSize(first, boardBounds(0));
+            smoke.add(new Smoke(tail.x + (float) (Math.random() - .5) * cell * .08f,
+                    tail.y - cell * .08f, (float) (Math.random() - .5) * 2.4f * density,
+                    -(3f + (float) Math.random() * 2f) * density,
+                    cell * (.22f + (float) Math.random() * .07f)));
             lastSmoke = now;
         }
         float dt = delta / 16.67f;
@@ -205,7 +208,7 @@ final class GameView extends View implements Choreographer.FrameCallback {
             Smoke puff = smoke.get(i);
             puff.x += puff.vx * dt;
             puff.y += puff.vy * dt;
-            puff.life -= .008f * dt;
+            puff.life -= .006f * dt;
             if (puff.life <= 0) smoke.remove(i);
         }
         for (int i = sparks.size() - 1; i >= 0; i--) {
@@ -224,8 +227,10 @@ final class GameView extends View implements Choreographer.FrameCallback {
         PointTail point = new PointTail();
         RectF bounds = boardBounds(player);
         float cell = cellSize(engine, bounds);
-        point.x = bounds.left + (engine.renderX(engine.snake().size() - 1) + .5f) * cell;
-        point.y = bounds.top + (engine.renderY(engine.snake().size() - 1) + .5f) * cell;
+        float originX = bounds.left + (bounds.width() - engine.columns() * cell) / 2f;
+        float originY = bounds.top + (bounds.height() - engine.rows() * cell) / 2f;
+        point.x = originX + (engine.renderX(engine.snake().size() - 1) + .5f) * cell;
+        point.y = originY + (engine.renderY(engine.snake().size() - 1) + .5f) * cell;
         return point;
     }
 
@@ -356,15 +361,23 @@ final class GameView extends View implements Choreographer.FrameCallback {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);
-        paint.setStrokeWidth(cell * .48f);
-        paint.setColor(Color.rgb(118, 89, 57));
+        if (engine.invincible()) {
+            paint.setStrokeWidth(cell * .62f);
+            paint.setColor(Color.argb(122, 105, 236, 132));
+            paint.setShadowLayer(cell * .42f, 0, 0, Color.argb(184, 105, 236, 132));
+            canvas.drawPath(body, paint);
+            paint.clearShadowLayer();
+        }
+        paint.setStrokeWidth(cell * .44f);
+        paint.setColor(Color.rgb(136, 118, 92));
         paint.setShadowLayer(5f * density, 0, 2f * density, Color.argb(130, 0, 0, 0));
         canvas.drawPath(body, paint);
         paint.clearShadowLayer();
-        paint.setStrokeWidth(cell * .37f);
+        paint.setStrokeWidth(cell * .36f);
         paint.setShader(new LinearGradient(0, originY, 0, originY + engine.rows() * cell,
-                new int[]{Color.rgb(255, 249, 229), Color.rgb(217, 202, 172), Color.rgb(177, 154, 119)},
-                null, Shader.TileMode.CLAMP));
+                new int[]{Color.rgb(255, 253, 243), Color.rgb(245, 237, 219),
+                        Color.rgb(225, 212, 187), Color.rgb(185, 169, 140)},
+                new float[]{0f, .28f, .7f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawPath(body, paint);
         paint.setShader(null);
         paint.setStrokeWidth(Math.max(1.3f * density, cell * .045f));
@@ -478,9 +491,15 @@ final class GameView extends View implements Choreographer.FrameCallback {
             textPaint.setTextAlign(Paint.Align.LEFT);
             return;
         }
-        float pulse = reducedMotion ? 0 : (float) Math.sin(System.nanoTime() / 1_000_000_000d * 2.2) * cell * .035f;
-        RectF bag = new RectF(x - cell * .32f - pulse, y - cell * .38f - pulse,
-                x + cell * .32f + pulse, y + cell * .38f + pulse);
+        double nowS = System.nanoTime() / 1_000_000_000d;
+        float bob = reducedMotion ? 0 : (float) Math.sin(nowS * 2.4) * cell * .045f;
+        canvas.save();
+        canvas.translate(x, y + bob);
+        canvas.rotate(15f + (reducedMotion ? 0 : (float) Math.sin(nowS * 1.7) * 1.4f));
+        canvas.translate(-x, -(y + bob));
+        y += bob;
+        RectF bag = new RectF(x - cell * .38f, y - cell * .44f,
+                x + cell * .38f, y + cell * .44f);
         paint.setColor(Color.argb(120, 0, 0, 0));
         paint.setShadowLayer(cell * .22f, 0, cell * .1f, Color.argb(150, 0, 0, 0));
         canvas.drawRoundRect(bag, cell * .1f, cell * .1f, paint);
@@ -523,12 +542,13 @@ final class GameView extends View implements Choreographer.FrameCallback {
         paint.setStrokeWidth(Math.max(1f, cell * .035f));
         canvas.drawRoundRect(bag, cell * .1f, cell * .1f, paint);
         paint.setStyle(Paint.Style.FILL);
+        canvas.restore();
     }
 
     private void drawFilterFace(Canvas canvas, float x, float y, float cell, GameEngine engine) {
         canvas.save();
         canvas.rotate((float) Math.toDegrees(Math.atan2(engine.directionY(), engine.directionX())), x, y);
-        RectF filter = new RectF(x - cell * .65f, y - cell * .19f, x + cell * .64f, y + cell * .19f);
+        RectF filter = new RectF(x - cell * .72f, y - cell * .18f, x + cell * .64f, y + cell * .18f);
         paint.setShadowLayer(4f * density, 0, 2f * density, Color.argb(170, 0, 0, 0));
         paint.setShader(new LinearGradient(filter.left, filter.top, filter.left, filter.bottom,
                 new int[]{Color.rgb(253, 247, 225), Color.rgb(219, 194, 151), Color.rgb(161, 122, 76)},
@@ -564,9 +584,43 @@ final class GameView extends View implements Choreographer.FrameCallback {
     }
 
     private void drawEffects(Canvas canvas) {
+        if (!reducedMotion && first.snake().size() >= 3) {
+            PointTail tail = tail(first, 0);
+            float cell = cellSize(first, boardBounds(0));
+            double t = System.nanoTime() / 1_000_000d;
+            float sway = (float) Math.sin(t * .0028) * cell * .18f;
+            float swayFar = (float) Math.sin(t * .0021 + 1.4) * cell * .34f;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setColor(Color.argb(76, 196, 202, 199));
+            paint.setStrokeWidth(cell * .09f);
+            Path ribbon = new Path();
+            ribbon.moveTo(tail.x, tail.y - cell * .12f);
+            ribbon.cubicTo(tail.x + sway, tail.y - cell * .4f,
+                    tail.x + swayFar, tail.y - cell * .7f,
+                    tail.x + swayFar * .65f, tail.y - cell * 1.08f);
+            canvas.drawPath(ribbon, paint);
+            paint.setColor(Color.argb(46, 229, 232, 229));
+            paint.setStrokeWidth(cell * .035f);
+            canvas.drawPath(ribbon, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
         for (Smoke puff : smoke) {
-            paint.setColor(Color.argb((int) (puff.life * 42), 220, 225, 219));
-            canvas.drawCircle(puff.x, puff.y, puff.radius * (1.8f - puff.life * .4f), paint);
+            float cell = cellSize(first, boardBounds(0));
+            float radius = puff.radius + (1f - puff.life) * cell * .9f;
+            int a = (int) (puff.life * 102);
+            glowPaint.setShader(new RadialGradient(puff.x, puff.y, radius,
+                    new int[]{Color.argb(a, 225, 229, 226),
+                            Color.argb((int) (a * .6f), 194, 199, 196),
+                            Color.argb(0, 160, 166, 164)},
+                    new float[]{0f, .52f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawCircle(puff.x, puff.y, radius, glowPaint);
+            glowPaint.setShader(null);
+            paint.setColor(Color.argb((int) (puff.life * 82), 212, 216, 213));
+            canvas.drawOval(new RectF(puff.x - radius * .9f, puff.y - radius * .4f,
+                    puff.x + radius * .26f, puff.y + radius * .56f), paint);
+            canvas.drawOval(new RectF(puff.x - radius * .18f, puff.y - radius * .54f,
+                    puff.x + radius * .86f, puff.y + radius * .3f), paint);
         }
         for (Spark spark : sparks) {
             paint.setColor(Color.argb((int) (spark.life * 235), 237, 190, 107));
