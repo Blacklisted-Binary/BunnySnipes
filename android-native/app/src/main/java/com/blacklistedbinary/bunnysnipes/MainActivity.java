@@ -920,6 +920,23 @@ public final class MainActivity extends ComponentActivity {
             gameView.setFixedGrid(true);
             gameView.setNetworkReplica(!networkHost);
         }
+        final float[] swipeStart = new float[2];
+        gameView.setOnTouchListener((v, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                swipeStart[0] = event.getX(); swipeStart[1] = event.getY();
+                return true;
+            }
+            if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                float dx = event.getX() - swipeStart[0];
+                float dy = event.getY() - swipeStart[1];
+                if (Math.max(Math.abs(dx), Math.abs(dy)) > dp(24)) {
+                    if (Math.abs(dx) > Math.abs(dy)) setLocalDirection(1, dx > 0 ? 1 : -1, 0);
+                    else setLocalDirection(1, 0, dy > 0 ? 1 : -1);
+                }
+                return true;
+            }
+            return true;
+        });
         playfield.addView(gameView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.addView(playfield, new LinearLayout.LayoutParams(
@@ -947,7 +964,7 @@ public final class MainActivity extends ComponentActivity {
             addDpad(row, 1, false);
         }
         parent.addView(row, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(split ? 128 : 116)));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(split ? 140 : 132)));
     }
 
     private void addDpad(LinearLayout parent, int player, boolean split) {
@@ -961,9 +978,9 @@ public final class MainActivity extends ComponentActivity {
         }
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER);
-        TextView up = button("↑", () -> setLocalDirection(player, 0, -1), false);
+        TextView up = button("↑", () -> setLocalDirection(player, 0, -1), true);
         up.setContentDescription("Move up");
-        top.addView(up, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        top.addView(up, new LinearLayout.LayoutParams(dp(60), dp(60)));
         pad.addView(top);
         LinearLayout bottom = new LinearLayout(this);
         bottom.setGravity(Gravity.CENTER);
@@ -979,8 +996,8 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void addDirectionButton(LinearLayout parent, int player, String label, int x, int y) {
-        TextView control = button(label, () -> setLocalDirection(player, x, y), false);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(48), dp(48));
+        TextView control = button(label, () -> setLocalDirection(player, x, y), true);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(60), dp(60));
         int spacing = splitScreen ? 2 : 4;
         params.setMargins(dp(spacing), 0, dp(spacing), 0);
         control.setContentDescription("Move " + directionName(x, y));
