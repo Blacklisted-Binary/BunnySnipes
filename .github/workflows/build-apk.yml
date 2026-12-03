@@ -19,7 +19,7 @@ jobs:
       - name: Build debug APK
         working-directory: android-native
         run: >
-          ./gradlew assembleDebug --no-daemon
+          chmod +x gradlew && ./gradlew assembleDebug --no-daemon
           -PbunnysnipesSupabaseUrl=https://bflaypkpspasznkcjped.supabase.co
           -PbunnysnipesSupabaseAnonKey=sb_publishable_rFaXFj0eIETHJa8fPFym1Q_o_ItHM_m
       - uses: actions/upload-artifact@v4
